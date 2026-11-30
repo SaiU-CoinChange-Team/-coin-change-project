@@ -34,6 +34,8 @@ The application helps students understand algorithm execution, efficiency, and o
 
 ## ✨ Key Features
 
+- Beginner-first lessons with real-world examples, glossary and pseudocode
+- Practice and viva questions with revealable answers
 - Interactive coin denomination input
 - Custom target amount
 - Step-by-step algorithm execution
