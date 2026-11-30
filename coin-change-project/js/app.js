@@ -304,6 +304,11 @@
     }).join('');
     calculations.innerHTML = '<h3>Every DP cell — complete worked calculations</h3><p>Read each row from left to right. Start with the no-coins row: 0 at amount zero and infinity everywhere else. For every new coin, compare the value above with one plus the earlier value in the same row. Infinity means impossible.</p>' + worked;
     panel.insertBefore(calculations,recovery);
+    const finalTable = document.createElement('div');
+    finalTable.className = 'learn-card';
+    finalTable.innerHTML = '<h3>Final completed DP table</h3><p>After calculating every cell above, this is the complete table. The highlighted bottom-right cell gives the minimum number of coins for the target amount.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Final completed DP table"><table><thead><tr><th scope="col">Coins allowed</th>' + columns + '</tr></thead><tbody>' + rows + '</tbody></table></div><p><strong>Final answer: ' + (Number.isFinite(result) ? result + ' coin(s)' : 'No exact solution') + '</strong></p>' + (state.runs.dynamicProgramming.solution ? '<p>Selected coins: ' + esc(state.runs.dynamicProgramming.solution.join(' + ')) + ' = ' + amount + '</p>' : '');
+    panel.appendChild(finalTable);
+
 
   }
 
