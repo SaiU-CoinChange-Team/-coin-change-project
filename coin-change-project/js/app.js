@@ -243,7 +243,7 @@
       $('compare-dry-runs').appendChild(panel);
     }
     if (!state) { panel.hidden = true; return; }
-    panel.hidden = false;
+    panel.hidden = currentKey !== 'dynamicProgramming';
     const { amount, coins } = state;
     const sorted = [...coins].sort((a, b) => a - b);
     const dp = [Array(amount + 1).fill(Infinity)];
@@ -261,6 +261,34 @@
     const rows = dp.map((row, i) => '<tr><th scope="row">' + (i === 0 ? 'No coins' : sorted.slice(0, i).join(', ')) + '</th>' + row.map((v, a) => '<td' + (i === sorted.length && a === amount ? ' style="font-weight:bold;outline:2px solid currentColor;outline-offset:-2px"' : '') + '>' + fmtCell(v) + '</td>').join('') + '</tr>').join('');
     const result = dp[sorted.length][amount];
     panel.innerHTML = '<h2>Dynamic Programming — Complete DP Table</h2><p>Each row allows unlimited copies of the listed coins. Columns are target amounts. ∞ means impossible.</p><p><code>dp[i][a] = min(dp[i-1][a], 1 + dp[i][a-coin])</code> when the coin fits; otherwise copy the previous row.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable dynamic programming table"><table><thead><tr><th scope="col">Coins allowed</th>' + columns + '</tr></thead><tbody>' + rows + '</tbody></table></div><p style="margin-top:12px"><strong>Minimum coins: ' + (Number.isFinite(result) ? result : 'No solution') + '</strong></p><p class="muted">This teaching matrix uses O(n × amount) space; the measured algorithm below uses the optimized one-dimensional DP.</p>';
+    // Explain any matrix cell using the actual values from its two dependencies.
+    const picker = document.createElement('div');
+    picker.className = 'learn-card';
+    picker.innerHTML = '<h3>How is each cell calculated?</h3><p>Choose a row and an amount. We compare skipping the new coin (the cell above) with using it once (1 + an earlier cell in the same row). We keep the smaller value.</p><div class="grid"><div><label for="dp-row-pick">Coin row</label><select id="dp-row-pick">' + sorted.map((coin,i) => '<option value="' + (i+1) + '">' + sorted.slice(0,i+1).join(', ') + '</option>').join('') + '</select></div><div><label for="dp-amount-pick">Amount column</label><select id="dp-amount-pick">' + Array.from({length:amount+1},(_,a) => '<option value="' + a + '">' + a + '</option>').join('') + '</select></div></div><p id="dp-cell-explanation" style="margin-top:16px" aria-live="polite"></p>';
+    panel.appendChild(picker);
+    const rowPick = $('dp-row-pick'), amountPick = $('dp-amount-pick');
+    rowPick.value = String(sorted.length); amountPick.value = String(amount);
+    const explain = () => {
+      const i = Number(rowPick.value), a = Number(amountPick.value), coin = sorted[i-1];
+      const skip = dp[i-1][a], value = dp[i][a];
+      let message;
+      if (a === 0) message = 'Amount 0 needs zero coins. Every row starts with 0.';
+      else if (coin > a) message = 'Coin ' + coin + ' is larger than amount ' + a + ', so it cannot fit. Copy the cell above: ' + fmtCell(skip) + '.';
+      else {
+        const earlier = dp[i][a-coin], take = 1+earlier;
+        message = 'Step 1: Skip coin ' + coin + ' → cell above = ' + fmtCell(skip) + '. Step 2: Take coin ' + coin + ' → remaining ' + a + ' − ' + coin + ' = ' + (a-coin) + '. Earlier cell in this same row = ' + fmtCell(earlier) + '. Add one coin: 1 + ' + fmtCell(earlier) + ' = ' + fmtCell(take) + '. Step 3: Choose min(' + fmtCell(skip) + ', ' + fmtCell(take) + ') = ' + fmtCell(value) + '. ' + (Number.isFinite(value) ? 'Write ' + value + ' in the cell.' : 'Neither choice can make this amount.');
+      }
+      $('dp-cell-explanation').textContent = message;
+      panel.querySelectorAll('tbody td').forEach(td => td.classList.remove('dp-inspected'));
+      const cell = panel.querySelectorAll('tbody tr')[i]?.querySelectorAll('td')[a];
+      if (cell) cell.classList.add('dp-inspected');
+    };
+    rowPick.addEventListener('change',explain); amountPick.addEventListener('change',explain); explain();
+    const recovery = document.createElement('div');
+    recovery.className = 'learn-card';
+    const walk = state.runs.dynamicProgramming.trace.walkBack;
+    recovery.innerHTML = '<h3>How do we find the actual coins?</h3><p>The running 1D algorithm remembers the last coin for each amount. Start at the target and subtract that coin until the remainder is zero.</p>' + (walk.length ? '<ol>' + walk.map(s => '<li>At amount ' + s.at + ', choose coin ' + s.coin + '. Remaining = ' + s.at + ' − ' + s.coin + ' = ' + (s.at-s.coin) + '.</li>').join('') + '</ol>' : '<p>No exact solution exists for this input.</p>');
+    panel.appendChild(recovery);
   }
 
   // Teaching tables use the actual recorded algorithm traces, not fabricated steps.
@@ -273,7 +301,7 @@
       $('full-dp-table').insertAdjacentElement('afterend', panel);
     }
     if (!state) { panel.hidden = true; return; }
-    panel.hidden = false;
+    panel.hidden = currentKey === 'dynamicProgramming';
     const { amount, runs, optimal } = state;
     const table = (headers, rows) => '<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable algorithm dry run"><table><thead><tr>' +
       headers.map(h => '<th scope="col">' + esc(String(h)) + '</th>').join('') +
@@ -301,15 +329,16 @@
       return [i+1,s.depth,action,combo(s.counts,bt.stats.order),s.type === 'best' ? 0 : s.remaining,s.coinsSoFar,reason];
     });
     const greedyNote = gr.solution && optimal !== null ? (gr.solution.length === optimal ? 'Greedy matches the optimum for this input.' : 'Greedy uses ' + (gr.solution.length - optimal) + ' extra coin(s). Its local choices are not always optimal.') : 'Greedy stopped with ' + gr.greedyLeftover + ' remaining.';
-    panel.innerHTML = '<h2>More algorithm dry-run tables</h2><p>Follow the actual decisions for your current input. No need to press Play.</p>' +
+    panel.innerHTML = '<h3>Dry run — your current input</h3><p>Follow the actual decisions. No need to press Play.</p><div data-dry-key="greedy">' +
       '<h3 style="margin-top:20px">Greedy — coin selection</h3><p>Try the largest denomination first; take as many as fit, then move to the next smaller coin.</p>' +
       table(['Step','Before','Coin','Quantity','Remaining calculation','Coins selected','Decision'],greedyRows) +
       '<p><strong>Result: ' + esc(answer(gr)) + '</strong>. ' + esc(greedyNote) + '</p>' +
-      '<h3 style="margin-top:20px">Brute Force — combinations checked</h3><p>Try every possible count combination and keep the exact match using the fewest coins.</p>' +
+      '</div><div data-dry-key="bruteForce"><h3 style="margin-top:20px">Brute Force — combinations checked</h3><p>Try every possible count combination and keep the exact match using the fewest coins.</p>' +
       (bf.skipped ? '<p>' + esc(bf.skipReason) + '</p>' : table(['Combination #','Coin counts','Total','Coins used','Decision'],bruteRows) + '<p>Recorded sample: ' + bf.trace.length + ' of ' + bf.stats.combinations + ' combinations; ' + bf.stats.exactMatches + ' exact matches overall. The algorithm checks all combinations, but only records selected rows.</p><p><strong>Result: ' + esc(answer(bf)) + '</strong></p>') +
-      '<h3 style="margin-top:20px">Backtracking — decision and pruning trace</h3><p>Try a count, recurse, return and try a smaller count. Depth shows the recursion level. Pruning skips branches that cannot improve the answer.</p>' +
+      '</div><div data-dry-key="backtracking"><h3 style="margin-top:20px">Backtracking — decision and pruning trace</h3><p>Try a count, recurse, return and try a smaller count. Depth shows the recursion level. Pruning skips branches that cannot improve the answer.</p>' +
       table(['Event','Depth','Action','Current coin counts','Remaining','Coins used','Reason'],backRows) +
-      '<p>Recorded events: ' + bt.trace.length + (bt.traceTruncated ? ' (trace capped; more events occurred)' : '') + '. Nodes visited: ' + bt.stats.nodesVisited + '; bound prunes: ' + bt.stats.prunedByBound + '; divisibility prunes: ' + bt.stats.prunedByDivisibility + '; dead ends: ' + bt.stats.deadEnds + '.</p><p><strong>Result: ' + esc(answer(bt)) + '</strong>' + (bt.stoppedEarly ? ' (search stopped early)' : '') + '</p>';
+      '<p>Recorded events: ' + bt.trace.length + (bt.traceTruncated ? ' (trace capped; more events occurred)' : '') + '. Nodes visited: ' + bt.stats.nodesVisited + '; bound prunes: ' + bt.stats.prunedByBound + '; divisibility prunes: ' + bt.stats.prunedByDivisibility + '; dead ends: ' + bt.stats.deadEnds + '.</p><p><strong>Result: ' + esc(answer(bt)) + '</strong>' + (bt.stoppedEarly ? ' (search stopped early)' : '') + '</p></div>';
+    panel.querySelectorAll('[data-dry-key]').forEach(el => { el.hidden = el.dataset.dryKey !== currentKey; });
   }
 
   function renderAll() {
@@ -455,6 +484,10 @@
   /* --------------------------------------------- 4a. algorithm tab */
   function renderAlgo(k) {
     currentKey = k;
+    document.querySelectorAll('[data-lesson]').forEach(el => { el.hidden = el.dataset.lesson !== k; });
+    if ($('full-dp-table')) $('full-dp-table').hidden = !state || k !== 'dynamicProgramming';
+    if ($('other-teaching-tables')) $('other-teaching-tables').hidden = !state || k === 'dynamicProgramming';
+    document.querySelectorAll('[data-dry-key]').forEach(el => { el.hidden = el.dataset.dryKey !== k; });
     const d = DEFS[k];
     document.querySelectorAll('[role="tab"]').forEach((t) => {
       const on = t.dataset.algo === k;
