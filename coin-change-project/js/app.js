@@ -289,6 +289,22 @@
     const walk = state.runs.dynamicProgramming.trace.walkBack;
     recovery.innerHTML = '<h3>How do we find the actual coins?</h3><p>The running 1D algorithm remembers the last coin for each amount. Start at the target and subtract that coin until the remainder is zero.</p>' + (walk.length ? '<ol>' + walk.map(s => '<li>At amount ' + s.at + ', choose coin ' + s.coin + '. Remaining = ' + s.at + ' − ' + s.coin + ' = ' + (s.at-s.coin) + '.</li>').join('') + '</ol>' : '<p>No exact solution exists for this input.</p>');
     panel.appendChild(recovery);
+    const calculations = document.createElement('div');
+    calculations.className = 'learn-card';
+    const worked = sorted.map((coin,j) => {
+      const i = j+1;
+      const lines = dp[i].map((value,a) => {
+        const above = fmtCell(dp[i-1][a]);
+        const calculation = a === 0 ? 'Base case: zero amount needs zero coins.'
+          : a < coin ? 'Coin ' + coin + ' does not fit. Copy above = ' + above + '.'
+          : 'Without coin: ' + above + '. With coin: 1 + DP[' + (a-coin) + '] = 1 + ' + fmtCell(dp[i][a-coin]) + ' = ' + fmtCell(1+dp[i][a-coin]) + '. Choose min(' + above + ', ' + fmtCell(1+dp[i][a-coin]) + ') = ' + fmtCell(value) + '.';
+        return '<tr><td>' + a + '</td><td>' + esc(calculation) + '</td><td><strong>' + fmtCell(value) + '</strong></td></tr>';
+      }).join('');
+      return '<details open><summary>Row ' + i + ' — add coin ' + coin + ' (allowed: ' + sorted.slice(0,i).join(', ') + ')</summary><div class="table-scroll"><table><thead><tr><th>Amount</th><th>How this value is calculated</th><th>Write in cell</th></tr></thead><tbody>' + lines + '</tbody></table></div></details>';
+    }).join('');
+    calculations.innerHTML = '<h3>Every DP cell — complete worked calculations</h3><p>Read each row from left to right. Start with the no-coins row: 0 at amount zero and infinity everywhere else. For every new coin, compare the value above with one plus the earlier value in the same row. Infinity means impossible.</p>' + worked;
+    panel.insertBefore(calculations,recovery);
+
   }
 
   // Teaching tables use the actual recorded algorithm traces, not fabricated steps.
