@@ -234,27 +234,6 @@
   }
 
   // Full unbounded coin-change matrix, displayed without using the step player.
-  function renderNotebookWays(panel, amount, coins) {
-    const order = [...coins].sort((a,b)=>a-b);
-    const dp = [Array(amount+1).fill(0n)];
-    dp[0][0]=1n;
-    for(const coin of order) {
-      const prev=dp[dp.length-1], row=[...prev];
-      for(let a=coin;a<=amount;a++) row[a]=prev[a]+row[a-coin];
-      dp.push(row);
-    }
-    const headers='<thead><tr><th>Coin</th>'+Array.from({length:amount+1},(_,a)=>'<th>'+a+'</th>').join('')+'</tr></thead>';
-    const matrix=(worked)=>'<div class="table-scroll" tabindex="0"><table>'+headers+'<tbody>'+dp.slice(1).map((row,j)=>'<tr><th scope="row">'+order[j]+'</th>'+row.map((v,a)=>{
-      const expr=worked && a>=order[j] ? dp[j][a]+' + '+row[a-order[j]]+' = '+v : String(v);
-      return '<td'+(!worked && j===order.length-1 && a===amount?' class="dp-inspected"':'')+'>'+expr+'</td>';
-    }).join('')+'</tr>').join('')+'</tbody></table></div>';
-    const lessons=order.map((coin,j)=>'<details open><summary>Row '+coin+' — every amount explained</summary><div class="table-scroll"><table><thead><tr><th>Amount</th><th>Calculation</th><th>Ways</th></tr></thead><tbody>'+dp[j+1].map((v,a)=>'<tr><td>'+a+'</td><td>'+(a===0?'One way: choose no coins.':a<coin?'Coin '+coin+' is too large. Copy above: '+dp[j][a]+'.':'Without '+coin+': '+dp[j][a]+'. With '+coin+': look '+coin+' columns left in this row (amount '+(a-coin)+'): '+dp[j+1][a-coin]+'. Add: '+dp[j][a]+' + '+dp[j+1][a-coin]+' = '+v+'.')+'</td><td>'+v+'</td></tr>').join('')+'</tbody></table></div></details>').join('');
-    const section=document.createElement('div');
-    section.className='learn-card';
-    section.innerHTML='<h2>Notebook method — Number of ways (DP)</h2><p>Count how many different combinations make the target. Reordering the same coins does not create a new way. Unlimited copies of each coin are allowed.</p><ol><li>Column 0 is always 1: choosing no coins makes zero in exactly one way.</li><li>Before any coins, every positive amount has 0 ways.</li><li>If coin value is greater than the amount, copy the cell above.</li><li>Otherwise add the cell above and the cell in the same row, coin-value columns to the left.</li></ol><p><code>ways[i][a] = ways[i-1][a] + ways[i][a-coin]</code></p><h3>Notebook-style addition table</h3>'+matrix(true)+'<h3>How every cell is calculated</h3>'+lessons+'<h3>Final completed number-of-ways table</h3>'+matrix(false)+'<p><strong>Total combinations: '+dp[order.length][amount]+'</strong></p><p class="muted">This counts combinations, not minimum coins. The original minimum-coins algorithm is preserved for fair comparison with the other three methods.</p>';
-    panel.prepend(section);
-  }
-
   function renderFullDPTable() {
     let panel = $('full-dp-table');
     if (!panel) {
@@ -329,7 +308,6 @@
     finalTable.className = 'learn-card';
     finalTable.innerHTML = '<h3>Final completed DP table</h3><p>After calculating every cell above, this is the complete table. The highlighted bottom-right cell gives the minimum number of coins for the target amount.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Final completed DP table"><table><thead><tr><th scope="col">Coins allowed</th>' + columns + '</tr></thead><tbody>' + rows + '</tbody></table></div><p><strong>Final answer: ' + (Number.isFinite(result) ? result + ' coin(s)' : 'No exact solution') + '</strong></p>' + (state.runs.dynamicProgramming.solution ? '<p>Selected coins: ' + esc(state.runs.dynamicProgramming.solution.join(' + ')) + ' = ' + amount + '</p>' : '');
     panel.appendChild(finalTable);
-    renderNotebookWays(panel, amount, coins);
 
 
   }
