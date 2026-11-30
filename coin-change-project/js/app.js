@@ -203,6 +203,7 @@
 
   function showInvalidState() {
     state = null;
+    renderFullDPTable();
     stopPlay();
     $('results-input').textContent = '';
     $('cards').innerHTML = '<p class="muted">Fix the input above to see results.</p>';
@@ -231,8 +232,39 @@
     return String(r.solution.length);
   }
 
+  // Full unbounded coin-change matrix, displayed without using the step player.
+  function renderFullDPTable() {
+    let panel = $('full-dp-table');
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'full-dp-table';
+      panel.className = 'panel';
+      $('results').insertAdjacentElement('afterend', panel);
+    }
+    if (!state) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const { amount, coins } = state;
+    const sorted = [...coins].sort((a, b) => a - b);
+    const dp = [Array(amount + 1).fill(Infinity)];
+    dp[0][0] = 0;
+    for (const coin of sorted) {
+      const prev = dp[dp.length - 1];
+      const row = [...prev];
+      for (let a = coin; a <= amount; a++) {
+        row[a] = Math.min(prev[a], 1 + row[a - coin]);
+      }
+      dp.push(row);
+    }
+    const fmtCell = v => Number.isFinite(v) ? String(v) : '∞';
+    const columns = Array.from({ length: amount + 1 }, (_, a) => '<th scope="col">' + a + '</th>').join('');
+    const rows = dp.map((row, i) => '<tr><th scope="row">' + (i === 0 ? 'No coins' : sorted.slice(0, i).join(', ')) + '</th>' + row.map((v, a) => '<td' + (i === sorted.length && a === amount ? ' style="font-weight:bold;outline:2px solid currentColor;outline-offset:-2px"' : '') + '>' + fmtCell(v) + '</td>').join('') + '</tr>').join('');
+    const result = dp[sorted.length][amount];
+    panel.innerHTML = '<h2>Dynamic Programming — Complete DP Table</h2><p>Each row allows unlimited copies of the listed coins. Columns are target amounts. ∞ means impossible.</p><p><code>dp[i][a] = min(dp[i-1][a], 1 + dp[i][a-coin])</code> when the coin fits; otherwise copy the previous row.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable dynamic programming table"><table><thead><tr><th scope="col">Coins allowed</th>' + columns + '</tr></thead><tbody>' + rows + '</tbody></table></div><p style="margin-top:12px"><strong>Minimum coins: ' + (Number.isFinite(result) ? result : 'No solution') + '</strong></p><p class="muted">This teaching matrix uses O(n × amount) space; the measured algorithm below uses the optimized one-dimensional DP.</p>';
+  }
+
   function renderAll() {
     $('results-input').textContent = `Amount ${state.amount} · coins ${state.coins.join(', ')}`;
+    renderFullDPTable();
     renderCards();
     renderSummary();
     renderComparison();
