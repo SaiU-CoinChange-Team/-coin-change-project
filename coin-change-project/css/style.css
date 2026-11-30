@@ -245,3 +245,6 @@ footer { color: #8495b9; text-align: center; padding: 20px; font-size: .82rem; }
 #other-teaching-tables th, #full-dp-table th { position:sticky; top:0; background:var(--panel-2); z-index:1; }
 #full-dp-table tbody th { position:static; }
 @media(max-width:680px) { .learn-grid,.learn-glossary {grid-template-columns:1fr;} .learn-card {padding:14px;} }
+
+.compare-lesson { border-top:1px solid var(--line); margin-top:24px; padding-top:24px; }
+.compare-learning { margin-bottom:24px; }
