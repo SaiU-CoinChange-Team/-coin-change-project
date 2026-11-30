@@ -248,3 +248,9 @@ footer { color: #8495b9; text-align: center; padding: 20px; font-size: .82rem; }
 
 .compare-lesson { border-top:1px solid var(--line); margin-top:24px; padding-top:24px; }
 .compare-learning { margin-bottom:24px; }
+
+/* Selected algorithm learning area and DP cell inspector. */
+#selected-lesson [hidden], #compare-dry-runs [hidden] { display:none !important; }
+#compare-dry-runs .learn-card { margin-top:16px; }
+#full-dp-table td.dp-inspected { background:var(--good-bg); color:var(--good); outline:2px solid var(--c-dp); outline-offset:-2px; font-weight:800; }
+#dp-cell-explanation { line-height:1.8; overflow-wrap:anywhere; }
