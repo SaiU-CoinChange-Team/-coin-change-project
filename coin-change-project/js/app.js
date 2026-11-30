@@ -239,8 +239,8 @@
     if (!panel) {
       panel = document.createElement('section');
       panel.id = 'full-dp-table';
-      panel.className = 'panel';
-      $('results').insertAdjacentElement('afterend', panel);
+      panel.className = 'compare-lesson';
+      $('compare-dry-runs').appendChild(panel);
     }
     if (!state) { panel.hidden = true; return; }
     panel.hidden = false;
@@ -269,7 +269,7 @@
     if (!panel) {
       panel = document.createElement('section');
       panel.id = 'other-teaching-tables';
-      panel.className = 'panel';
+      panel.className = 'compare-lesson';
       $('full-dp-table').insertAdjacentElement('afterend', panel);
     }
     if (!state) { panel.hidden = true; return; }
