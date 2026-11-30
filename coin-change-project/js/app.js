@@ -204,6 +204,7 @@
   function showInvalidState() {
     state = null;
     renderFullDPTable();
+    renderOtherTeachingTables();
     stopPlay();
     $('results-input').textContent = '';
     $('cards').innerHTML = '<p class="muted">Fix the input above to see results.</p>';
@@ -262,9 +263,59 @@
     panel.innerHTML = '<h2>Dynamic Programming — Complete DP Table</h2><p>Each row allows unlimited copies of the listed coins. Columns are target amounts. ∞ means impossible.</p><p><code>dp[i][a] = min(dp[i-1][a], 1 + dp[i][a-coin])</code> when the coin fits; otherwise copy the previous row.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable dynamic programming table"><table><thead><tr><th scope="col">Coins allowed</th>' + columns + '</tr></thead><tbody>' + rows + '</tbody></table></div><p style="margin-top:12px"><strong>Minimum coins: ' + (Number.isFinite(result) ? result : 'No solution') + '</strong></p><p class="muted">This teaching matrix uses O(n × amount) space; the measured algorithm below uses the optimized one-dimensional DP.</p>';
   }
 
+  // Teaching tables use the actual recorded algorithm traces, not fabricated steps.
+  function renderOtherTeachingTables() {
+    let panel = $('other-teaching-tables');
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'other-teaching-tables';
+      panel.className = 'panel';
+      $('full-dp-table').insertAdjacentElement('afterend', panel);
+    }
+    if (!state) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const { amount, runs, optimal } = state;
+    const table = (headers, rows) => '<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable algorithm dry run"><table><thead><tr>' +
+      headers.map(h => '<th scope="col">' + esc(String(h)) + '</th>').join('') +
+      '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(v => '<td>' + esc(String(v)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+    const answer = r => r.solution ? r.solution.join(' + ') + ' = ' + amount + ' (' + r.solution.length + ' coins)' : 'No exact solution found';
+    const gr = runs.greedy, bf = runs.bruteForce, bt = runs.backtracking;
+    let remaining = amount;
+    const greedyRows = gr.trace.map((s, i) => {
+      const before = remaining;
+      remaining = s.remainingAfter;
+      return [i+1, before, s.coin, s.taken, before + ' − ' + s.taken + ' × ' + s.coin + ' = ' + remaining, s.soFar.length ? s.soFar.join(' + ') : '—', s.taken ? 'Take coin(s)' : 'Too large — skip'];
+    });
+    const combo = (counts, order) => counts.map((n,i) => n ? n + ' × ' + order[i] : '').filter(Boolean).join(' + ') || 'No coins';
+    const bruteRows = bf.trace.map(s => [s.index, combo(s.counts,bf.stats.order), s.total,s.coinsUsed,s.isNewBest ? 'New best' : s.exact ? 'Exact match' : 'Wrong total']);
+    const backRows = bt.trace.map((s,i) => {
+      let action, reason;
+      switch(s.type) {
+        case 'try': action = 'Try ' + s.n + ' × ' + s.coin; reason = 'Choose a count; explore next denomination'; break;
+        case 'best': action = 'New best'; reason = 'Exact change with fewer coins'; break;
+        case 'dead': action = 'Dead end'; reason = 'No denominations left; return'; break;
+        case 'pruneGcd': action = 'Prune'; reason = 'Remaining amount not divisible by GCD ' + s.g; break;
+        case 'pruneBound': action = 'Prune'; reason = 'Lower bound ' + s.lowerBound + ' ≥ best ' + s.best; break;
+        default: action = s.type; reason = '';
+      }
+      return [i+1,s.depth,action,combo(s.counts,bt.stats.order),s.type === 'best' ? 0 : s.remaining,s.coinsSoFar,reason];
+    });
+    const greedyNote = gr.solution && optimal !== null ? (gr.solution.length === optimal ? 'Greedy matches the optimum for this input.' : 'Greedy uses ' + (gr.solution.length - optimal) + ' extra coin(s). Its local choices are not always optimal.') : 'Greedy stopped with ' + gr.greedyLeftover + ' remaining.';
+    panel.innerHTML = '<h2>More algorithm dry-run tables</h2><p>Follow the actual decisions for your current input. No need to press Play.</p>' +
+      '<h3 style="margin-top:20px">Greedy — coin selection</h3><p>Try the largest denomination first; take as many as fit, then move to the next smaller coin.</p>' +
+      table(['Step','Before','Coin','Quantity','Remaining calculation','Coins selected','Decision'],greedyRows) +
+      '<p><strong>Result: ' + esc(answer(gr)) + '</strong>. ' + esc(greedyNote) + '</p>' +
+      '<h3 style="margin-top:20px">Brute Force — combinations checked</h3><p>Try every possible count combination and keep the exact match using the fewest coins.</p>' +
+      (bf.skipped ? '<p>' + esc(bf.skipReason) + '</p>' : table(['Combination #','Coin counts','Total','Coins used','Decision'],bruteRows) + '<p>Recorded sample: ' + bf.trace.length + ' of ' + bf.stats.combinations + ' combinations; ' + bf.stats.exactMatches + ' exact matches overall. The algorithm checks all combinations, but only records selected rows.</p><p><strong>Result: ' + esc(answer(bf)) + '</strong></p>') +
+      '<h3 style="margin-top:20px">Backtracking — decision and pruning trace</h3><p>Try a count, recurse, return and try a smaller count. Depth shows the recursion level. Pruning skips branches that cannot improve the answer.</p>' +
+      table(['Event','Depth','Action','Current coin counts','Remaining','Coins used','Reason'],backRows) +
+      '<p>Recorded events: ' + bt.trace.length + (bt.traceTruncated ? ' (trace capped; more events occurred)' : '') + '. Nodes visited: ' + bt.stats.nodesVisited + '; bound prunes: ' + bt.stats.prunedByBound + '; divisibility prunes: ' + bt.stats.prunedByDivisibility + '; dead ends: ' + bt.stats.deadEnds + '.</p><p><strong>Result: ' + esc(answer(bt)) + '</strong>' + (bt.stoppedEarly ? ' (search stopped early)' : '') + '</p>';
+  }
+
   function renderAll() {
     $('results-input').textContent = `Amount ${state.amount} · coins ${state.coins.join(', ')}`;
     renderFullDPTable();
+    renderOtherTeachingTables();
     renderCards();
     renderSummary();
     renderComparison();
