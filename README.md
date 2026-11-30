@@ -43,6 +43,7 @@ The application helps students understand algorithm execution, efficiency, and o
 - Operation count analysis
 - Minimum coin calculation
 - Complete two-dimensional dynamic programming table displayed automatically
+- Automatic Greedy coin selection, Brute Force combination samples and Backtracking decision/pruning tables
 
 ## 💻 Technologies Used
 
