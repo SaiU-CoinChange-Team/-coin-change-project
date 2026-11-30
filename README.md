@@ -17,11 +17,11 @@ The application helps students understand algorithm execution, efficiency, and o
 
 ## 👥 Project Team
 
-| S.No | Team Member | Role |
-|------|-------------|------|
-| 01 | S. Akhil Eswar Reddy | Group Head |
-| 02 | G. Ram Sai | Team Member |
-| 03 | K. Vikhil | Team Member |
+| S.No | Team Member | PRN | Role |
+|------|-------------|-----|------|
+| 01 | S. Akhil Eswar Reddy | 250200369 | Group Head |
+| 02 | G. Ram Sai | 250200206 | Team Member |
+| 03 | K. Vikhil | 250200131 | Team Member |
 
 ## 🧠 Algorithms Implemented
 
@@ -42,6 +42,7 @@ The application helps students understand algorithm execution, efficiency, and o
 - Execution time analysis
 - Operation count analysis
 - Minimum coin calculation
+- Complete two-dimensional dynamic programming table displayed automatically
 
 ## 💻 Technologies Used
 
